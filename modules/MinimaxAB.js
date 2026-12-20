@@ -9,6 +9,7 @@
  */
 import { checkWin, getAllPossibleMoves } from "./GameLogic.js";
 import { BoardState, Move } from "./GameState.js";
+import { evaluateSafetyRace, isSafetyRace } from "./SafetyRaceScore.js";
 let cachedSettingsState;
 
 /**
@@ -37,6 +38,9 @@ function getTerminalNodeState(boardState, depth) {
     return -Infinity;
   }
   if (depth === Number(cachedSettingsState.searchRules.settings.depth)) {
+    if (isSafetyRace(cachedSettingsState.winningRules.settings)) {
+      return evaluateSafetyRace(boardState, playerBot, playerUser);
+    }
     let botTowers = 0;
     let userTowers = 0;
     let botTowerSafetyWeight = 0;
