@@ -122,3 +122,88 @@
     }
   }
 }
+
+/* Keep the original 4 × 3 scroll-snap grid and its viewport dimensions.
+   An inactive rule doesn't remove its settings panel. */
+#sectSettings {
+  & .vaultSettingNote {
+    max-width: 90%;
+    text-align: center;
+    font-size: clamp(0.7rem, 4cqmin, 1rem);
+  }
+  & .slider:has(input:disabled) {
+    opacity: 0.6;
+  }
+}
+
+/* Progressive enhancement: browser-generated navigation controls from
+   CSS Overflow Level 5. Unsupported browsers keep the original snap grid.
+   Absolute anchor positioning keeps all 12 panels and their dimensions. */
+@supports (selector(::scroll-button(right))) and (position-anchor: --settings-scroll) {
+  #sectSettings main {
+    anchor-name: --settings-scroll;
+    /* Native buttons replace the outer scrollbar gutter. The scrollport
+       now aligns exactly with a panel, even with desktop scrollbars. */
+    scrollbar-width: none;
+
+    &::scroll-button(*) {
+      position: absolute;
+      position-anchor: --settings-scroll;
+      z-index: 3;
+      box-sizing: border-box;
+      display: grid;
+      place-items: center;
+      width: clamp(32px, 10dvw, 48px);
+      height: clamp(32px, 6dvh, 48px);
+      margin: 0;
+      padding: 0;
+      border: 1px solid light-dark(var(--light-icon-color), var(--dark-icon-color));
+      border-radius: 0.4rem;
+      background: light-dark(var(--light-tile-color1), var(--dark-tile-color2));
+      color: light-dark(black, white);
+      font-size: clamp(1.25rem, 3.5dvh, 1.8rem);
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    &::scroll-button(*):disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
+    &::scroll-button(*):focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -3px;
+    }
+
+    &::scroll-button(left) {
+      content: "←" / "Scroll left";
+      right: anchor(left);
+      top: anchor(center);
+      translate: 0 -50%;
+    }
+
+    &::scroll-button(right) {
+      content: "→" / "Scroll right";
+      left: anchor(right);
+      top: anchor(center);
+      translate: 0 -50%;
+    }
+
+    &::scroll-button(up) {
+      content: "↑" / "Scroll up";
+      height: min(48px, 7dvh);
+      bottom: anchor(top);
+      left: anchor(center);
+      translate: -50% 0;
+    }
+
+    &::scroll-button(down) {
+      content: "↓" / "Scroll down";
+      height: min(48px, 7dvh);
+      top: anchor(bottom);
+      left: anchor(center);
+      translate: -50% 0;
+    }
+  }
+}

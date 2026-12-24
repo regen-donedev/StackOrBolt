@@ -154,7 +154,8 @@ async function playUserMove(
   domBoardState.applyMoveAndTurn(
     markedCell,
     clickedCell,
-    settings.winningRules.settings.maxStackSize
+    settings.winningRules.settings.maxStackSize,
+    Number(settings.winningRules.settings.materialOpponent) > 0
   );
   disableBoardEvents(domBoardState);
   discardBoardAnimations();
@@ -254,7 +255,8 @@ async function playBotMove(domBoardState, settings, aiWorker, loggerWriter) {
   domBoardState.applyMoveAndTurn(
     moveBotSrcInst,
     moveBotTgtInst,
-    settings.winningRules.settings.maxStackSize
+    settings.winningRules.settings.maxStackSize,
+    Number(settings.winningRules.settings.materialOpponent) > 0
   );
   // remove css classes for cleanup and animation of this bot's move
   moveBotSrcInst.domEl.classList.remove("select");

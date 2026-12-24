@@ -18,10 +18,10 @@ piece on top of the opponent's and its yours to own (for now).
 <img src="./images/intro2.png" height="100"/>
 
 Single stones or stacked pieces are called **"towers"**
-which are limited to three stones in total by default.
+which have a configurable stack limit of one to three stones (one by default).
 If the max stack size exceeds for a move, all obsolete stones
 are removed from the board in a FIFO manner and the opponent's will be  
-credited to the player's vault.  
+credited to the player's vault when the vault winning rule is enabled.
 All stones for a tower are coupled to it and regarded as one single piece.
 When a tower reaches the opposite side of the board,
 its vertical movement is reversed (visually indicated by a dot marker).
@@ -35,46 +35,43 @@ the player has successfully secured it and it will be removed from the board.
 The game ends if a player has conquered all opponent towers
 or secured all of his own.
 
-### Additional distinct winning rules by default
+### Configurable winning rules
 
-- The player securing the first tower wins
-- One player has at least 6 opponent stones credited in the vault
+- The player securing the required number of towers wins (default: 1).
+- If enabled, a player wins by reaching the required number of opposing stones in the vault (1–6).
+  The default is 0: the vault remains visible at zero and the vault win condition is disabled.
 
 <img src="./images/intro4.png" height="200"/>
 
 ## Settings
 
-The heuristic score algorithm for the Alpha-beta pruning evaluation function
-can be optimized by adjusting the weights for the following strategies.
-**Note:** A configuration change for the winning rules may necessitate such customizations.
+The Safety Race heuristic is used by the alpha-beta search for every supported
+rule combination. The default search depth is 4 and the timeout is 20 seconds.
+Existing saved settings are preserved; adjust the sliders or reset to factory
+settings to use the new defaults. Save and restart the game after changing rules.
 
-### Safety zone proximity
+### Safety Race evaluation
 
-- **Material advantage:** Apply weights for each tower in reverse movement,
-  depending on the distance (number of cells left) to reach the safety zone.
-  More towers in reverse movement or a lesser distance may yield to a higher score.
-- **Positional advantage:** One player might intentionally sacrifice a vast amount of
-  own material, so that **all** own remaining towers left can reach the safety zone quickly.
-  This specific weight is an additional factor, if the total
-  distance to the safety zone for a player is less than 5 rows,
-  i.e. if at most four moves are left to win the game.
-- **Defensive factor:** The opponent player may get a higher score on equal
-  conditions, this could prevent a positional advantage.
+- **Leading runner and backup:** estimate how many moves towers need to reach
+  home, including the outward and return legs.
+- **Blocked and unsafe routes:** penalize blocked landing squares and routes
+  exposed to opposing towers, including wraparound moves.
+- **Secured towers:** reward progress when more than one tower must return.
+- **Board material:** value controlled towers and their stacks.
+- **Vault progress:** reward permanently captured opponent stones when the vault
+  winning rule is enabled.
+- Opponent weights of 2 are balanced; higher values emphasize defense.
 
-### General material advantage
+Settings use the original native CSS scroll-snap layout. Browsers supporting
+CSS scroll buttons and anchor positioning also show native directional buttons.
+The game itself uses native HTML, CSS and JavaScript with no external libraries.
 
-- **Conquered material:** Apply a total weight to the difference of all owning
-  and opponent's pieces. A higher weight may yield to a state where all
-  the opponent's material will be conquered.
-- **Defensive factor:** The opponent player may get a higher score on equal
-  conditions, this could prevent a positional advantage,
-  where the opponent might have more conquered material.
-- **Vault credit accounting:** If you stack onto an opponent tower
-  where the stack size limit exceeds, the removed opponent stones are
-  credited to the player's own vault.
-  Apply a total weight to the difference of all
-  credited conquered opponent stones in the vault for both players.
-  This could potentially yield to an earlier winning situation.
+### Regression tests
+
+```sh
+node tests/race.mjs
+node tests/race-generalized.mjs
+```
 
 ## Game replay
 

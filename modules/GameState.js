@@ -567,10 +567,12 @@ class BoardState {
    * and then switches the turn to the next player.
    * @param {GridCell} srcCell
    * @param {GridCell} tgtCell
+   * @param {number} maxStackSize
+   * @param {boolean} countVault - Count captured stones only for enabled vault rules.
    * @returns {void}
    */
-  applyMoveAndTurn(srcCell, tgtCell, maxStackSize) {
-    playMove(srcCell, tgtCell, this, maxStackSize);
+  applyMoveAndTurn(srcCell, tgtCell, maxStackSize, countVault = true) {
+    playMove(srcCell, tgtCell, this, maxStackSize, countVault);
     switchPlayer(this.playerState);
   }
 
@@ -1215,6 +1217,9 @@ class Sidebar {
    */
   static playerMap = new WeakMap();
 
+  // The live scoreboard displays zero when the vault win rule is disabled.
+  static liveVaultEnabled = true;
+
   /**
    * A WeakMap mapping the player instance for the history board sidebars.
    * @static
@@ -1327,11 +1332,13 @@ class Sidebar {
    * @returns {void}
    */
   refreshDashboard() {
+    const vaultCount = this._history || Sidebar.liveVaultEnabled
+      ? this._player.vault.opponent : 0;
     this._vaultDigit
       .querySelector("svg > use")
       .setAttribute(
         "href",
-        `./images/icons.svg#icon_digit_${this._player.vault.opponent}`
+        `./images/icons.svg#icon_digit_${vaultCount}`
       );
 
     this._safetyDigit

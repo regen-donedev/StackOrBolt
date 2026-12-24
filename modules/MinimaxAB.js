@@ -9,7 +9,9 @@
  */
 import { checkWin, getAllPossibleMoves } from "./GameLogic.js";
 import { BoardState, Move } from "./GameState.js";
+import { createSafetyRaceEvaluator } from "./SafetyRaceScore.js";
 let cachedSettingsState;
+let evaluatePosition;
 
 /**
  * If a terminal state in the minimax recursive search tree is reached
@@ -37,139 +39,7 @@ function getTerminalNodeState(boardState, depth) {
     return -Infinity;
   }
   if (depth === Number(cachedSettingsState.searchRules.settings.depth)) {
-    let botTowers = 0;
-    let userTowers = 0;
-    let botTowerSafetyWeight = 0;
-    let userTowerSafetyWeight = 0;
-    let botTowerTotalSafetyDistance = 0;
-    let userTowerTotalSafetyDistance = 0;
-    let score = 0;
-    boardState.cells.forEach((cell) => {
-      if (cell.svgLayout.at(-1) === playerBot.id) {
-        botTowers++;
-        if (
-          cachedSettingsState.winningRules.settings.safetyZone > 0 &&
-          cell.dot === true
-        ) {
-          const rowDistance = 5 - cell.row;
-          botTowerTotalSafetyDistance += rowDistance;
-          switch (rowDistance) {
-            case 1:
-              botTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance1;
-              break;
-            case 2:
-              botTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance2;
-              break;
-            case 3:
-              botTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance3;
-              break;
-            case 4:
-              botTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance4;
-              break;
-            case 5:
-              botTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance5;
-              break;
-            default:
-              throw new Error("Evaluation error for invalid material position");
-          }
-        }
-      }
-      if (cell.svgLayout.at(-1) === playerUser.id) {
-        userTowers++;
-        if (
-          cachedSettingsState.winningRules.settings.safetyZone > 0 &&
-          cell.dot === true
-        ) {
-          const rowDistance = cell.row;
-          userTowerTotalSafetyDistance += rowDistance;
-          switch (rowDistance) {
-            case 1:
-              userTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance1;
-              break;
-            case 2:
-              userTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance2;
-              break;
-            case 3:
-              userTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance3;
-              break;
-            case 4:
-              userTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance4;
-              break;
-            case 5:
-              userTowerSafetyWeight +=
-                cachedSettingsState.safetyZoneProximity.settings
-                  .weightRowDistance5;
-              break;
-            default:
-              throw new Error("Evaluation error for invalid material position");
-          }
-        }
-      }
-    });
-    // Increase the heuristic score for Conquered Material Advantage
-    // by applying the final weight for the total difference.
-    score +=
-      (botTowers -
-        cachedSettingsState.materialAdvantageConquered.settings.opponentWeight *
-          userTowers) *
-      cachedSettingsState.materialAdvantageConquered.settings.totalWeight;
-    // Increase the heuristic score for Safety Zone Proximity
-    // by applying the final weight for the total difference.
-    if (cachedSettingsState.winningRules.settings.safetyZone > 0) {
-      score += Math.round(
-        (botTowerSafetyWeight -
-          cachedSettingsState.safetyZoneProximity.settings.opponentWeight *
-            userTowerSafetyWeight) *
-          cachedSettingsState.safetyZoneProximity.settings.totalWeight
-      );
-      // If the total distance of all towers in reverse movement is lesser than 5 rows,
-      // this means that all towers are already in reverse movement and a win is just
-      // 2 moves away.
-      if (userTowerTotalSafetyDistance > 4) {
-        userTowerTotalSafetyDistance = 0;
-      } else {
-        userTowerTotalSafetyDistance = 1;
-      }
-      if (botTowerTotalSafetyDistance > 4) {
-        botTowerTotalSafetyDistance = 0;
-      } else {
-        botTowerTotalSafetyDistance = 1;
-      }
-      score +=
-        (botTowerTotalSafetyDistance -
-          userTowerTotalSafetyDistance *
-            cachedSettingsState.safetyZoneProximity.settings.opponentWeight) *
-        cachedSettingsState.safetyZoneProximity.settings
-          .safetyZoneTotalDistance *
-        cachedSettingsState.safetyZoneProximity.settings.totalWeight;
-    }
-    // Increase the heuristic score for Accounted Material Advantage
-    // by applying the final weight for the total difference.
-    if (cachedSettingsState.winningRules.settings.materialOpponent > 0) {
-      score +=
-        (playerBot.vault.opponent - playerUser.vault.opponent) *
-        cachedSettingsState.materialAdvantageAccounted.settings.totalWeight;
-    }
-
-    return score;
+    return evaluatePosition(boardState, playerBot, playerUser);
   }
   return null;
 }
@@ -206,7 +76,8 @@ function minimax(boardState, depth, alpha, beta) {
       boardState.applyMoveAndTurn(
         move[0],
         move[1],
-        cachedSettingsState.winningRules.settings.maxStackSize
+        cachedSettingsState.winningRules.settings.maxStackSize,
+        Number(cachedSettingsState.winningRules.settings.materialOpponent) > 0
       );
       const evaluate = minimax(boardState, depth + 1, alpha, beta);
       boardState.undoMove(loggedMove);
@@ -234,7 +105,8 @@ function minimax(boardState, depth, alpha, beta) {
       boardState.applyMoveAndTurn(
         move[0],
         move[1],
-        cachedSettingsState.winningRules.settings.maxStackSize
+        cachedSettingsState.winningRules.settings.maxStackSize,
+        Number(cachedSettingsState.winningRules.settings.materialOpponent) > 0
       );
       const evaluate = minimax(boardState, depth + 1, alpha, beta);
       boardState.undoMove(loggedMove);
@@ -259,6 +131,7 @@ function minimax(boardState, depth, alpha, beta) {
  */
 function findBestMove(boardState, settings) {
   cachedSettingsState = structuredClone(settings);
+  evaluatePosition = createSafetyRaceEvaluator(cachedSettingsState);
   const player = boardState.playerState.twoPlayer.find(
     (player) => player.turn === true
   );
@@ -284,7 +157,8 @@ function findBestMove(boardState, settings) {
     boardState.applyMoveAndTurn(
       move[0],
       move[1],
-      cachedSettingsState.winningRules.settings.maxStackSize
+      cachedSettingsState.winningRules.settings.maxStackSize,
+      Number(cachedSettingsState.winningRules.settings.materialOpponent) > 0
     );
     let score_for_this_move = minimax(boardState, 0, -Infinity, Infinity);
     boardState.undoMove(loggedMove);

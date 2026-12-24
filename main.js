@@ -369,6 +369,32 @@ function initNavbarEventHandlers(domBoardState, loggerWriter, navbar) {
  * @param {Array<HTMLOutputElement>} outputs - All html output elements from the settings section
  * @returns {void}
  */
+// Live vault remains visible. Historical replays retain the counters
+// recorded in the game log.
+function updateLiveVaultRule(settings, boardState) {
+  Sidebar.liveVaultEnabled = Number(settings.winningRules.settings.materialOpponent) > 0;
+  boardState.playerState.twoPlayer.forEach(player =>
+    Sidebar.playerMap.get(player).refreshDashboard()
+  );
+}
+
+// Preserve the slider panel and its value even when the vault rule is off.
+function updateRuleSliderAvailability() {
+  const enabled = Number(document.getElementById("opponentStones").value) > 0;
+  const slider = document.getElementById("materialAdvantageAccounted");
+  slider.disabled = !enabled;
+  const savedWeight = document.getElementById("safetyZoneTotalDistanceWeight");
+  savedWeight.disabled = Number(document.getElementById("safetyTowers").value) <= 1;
+  savedWeight.title = savedWeight.disabled
+    ? "Only relevant when more than one tower must reach safety."
+    : "Weight for already secured towers.";
+
+  slider.setAttribute("aria-describedby", "vaultSettingNote");
+  document.getElementById("vaultSettingNote").textContent = enabled
+    ? "Active: captured stones count toward a win."
+    : "Inactive: opponent pieces winning rule is 0.";
+}
+
 function initRangeSlidersFromDb(settings, inputs, outputs) {
   inputs.forEach((input, index) => {
     switch (input.id) {
@@ -445,6 +471,7 @@ function initRangeSlidersFromDb(settings, inputs, outputs) {
     }
     outputs.at(index).textContent = input.value;
   });
+  updateRuleSliderAvailability();
 }
 
 /**
@@ -561,7 +588,7 @@ async function saveCurrentSettings(domInputs, dbSettings) {
  * @param {Settings} settings - The Worker instance handling the db operations.
  * @returns {void}
  */
-function initSettingsEventHandlers(settings) {
+function initSettingsEventHandlers(settings, boardState) {
   const domSettings = document.getElementById("sectSettings");
   const dialogSave = domSettings.querySelector(".dialogSettingsSave");
   const dialogSaveCancel = dialogSave.querySelector(".iconCancel");
@@ -572,6 +599,7 @@ function initSettingsEventHandlers(settings) {
   const inputs = Array.from(domSettings.getElementsByTagName("input"));
   const outputs = Array.from(domSettings.getElementsByTagName("output"));
   initRangeSlidersFromDb(settings, inputs, outputs);
+  updateLiveVaultRule(settings, boardState);
   dialogSaveCancel.addEventListener("click", (event) => {
     try {
       if (isFatalError) {
@@ -592,6 +620,7 @@ function initSettingsEventHandlers(settings) {
         Array.from(domSettings.getElementsByTagName("input")),
         settings
       );
+      updateLiveVaultRule(settings, boardState);
       dialogSave.close();
     } catch (error) {
       handleErrorEvent(error);
@@ -616,6 +645,7 @@ function initSettingsEventHandlers(settings) {
       }
       await settings.restoreFactoryDefault();
       initRangeSlidersFromDb(settings, inputs, outputs);
+      updateLiveVaultRule(settings, boardState);
       dialogRecycle.close();
     } catch (error) {
       handleErrorEvent(error);
@@ -633,6 +663,7 @@ function initSettingsEventHandlers(settings) {
       inputs.forEach((input, index) => {
         outputs.at(index).textContent = input.value;
       });
+      updateRuleSliderAvailability();
     } catch (error) {
       handleErrorEvent(error);
       throw new Error(error);
@@ -979,7 +1010,7 @@ window.addEventListener("load", async (_) => {
     const loggerWriter = new LoggerWriter(domBoardState);
     LoggerWriter.currentLiveInstance = loggerWriter;
     await settings.load();
-    initSettingsEventHandlers(settings);
+    initSettingsEventHandlers(settings, domBoardState);
     await loadReplayLogger();
     initReplayLoggerEventHandlers();
     initBoardEventHandlers(domBoard, domBoardState, settings, loggerWriter);

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Stack Or Bolt</title>
+    <title>Stack Or Bolt · Safety Race</title>
     <link rel="icon" href="./favicon.ico" type="image/x-icon" />
     <link rel="stylesheet" href="./styles/base.css" />
     <link rel="stylesheet" href="./styles/boardAnimations.css" />
@@ -228,6 +228,7 @@
           <div class="footerGithub">
             <a
               href="https://github.com/regen-donedev/StackOrBolt/blob/main/README.md"
+              aria-label="StackOrBolt on GitHub (game rules and source)"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -330,6 +331,7 @@
           <div>
             <a
               href="https://github.com/regen-donedev/StackOrBolt/blob/main/README.md"
+              aria-label="StackOrBolt on GitHub (game rules and source)"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -345,12 +347,11 @@
           <div class="panelIntro">
             <h1>Game Rules Configuration</h1>
             <p>
-              Adjust additional winning rules.
-              <br />
-              <br />
-              Adjust the max stack size for a tower.
-              <br />
-              <br />
+              Set the number of towers needed in the safety zone and the
+              number of opponent stones needed in the vault (0 disables that
+              win condition). Choose a tower stack limit from 1 to 3.
+              <br /><br />
+              Save the settings and restart the game when changing game rules.
             </p>
           </div>
         </form>
@@ -367,33 +368,27 @@
         </form>
         <form class="panel">
           <div class="panelIntro">
-            <h1>Safety Zone Proximity heuristic score algorithm</h1>
+            <h1>Safety Race: route evaluation</h1>
             <p>
-              Exactly one of these weights gets applied for every tower on the
-              board in reverse movement.
-              <br />
-              A higher value for the opponent weight factor yields to a more
-              defensive strategy.
-              <br />
-              The total difference of these summed weights gets multiplicated
-              with the total weight factor.
-              <br />
-              <br />
+              The AI estimates how many moves each tower needs to reach home,
+              accounting for blocked routes and capture risk. The leading
+              runner and backup are weighted individually.
+              <br /><br />
+              Higher risk weights favor safer routes. An opponent weight of 2
+              is balanced; larger values emphasize defense.
             </p>
           </div>
         </form>
         <form class="panel">
           <div class="panelIntro">
-            <h1>Material Advantage heuristic score algorithm</h1>
+            <h1>Safety Race: material evaluation</h1>
             <p>
-              These weights apply to the difference of the total number of
-              owning material between the maximizing player (bot) and the
-              minimizing player (user).
-              <br />
-              A higher value for the opponent weight factor yields to a more
-              defensive strategy.
-              <br />
-              <br />
+              Board material measures controlled towers and their stacks.
+              Vault progress measures permanently captured opponent stones
+              toward the configured winning target.
+              <br /><br />
+              A vault target of 0 disables vault scoring. An opponent material
+              weight of 2 is balanced.
             </p>
           </div>
         </form>
@@ -447,75 +442,65 @@
         <form class="panel">
           <div class="slider">
             <fieldset>
-              <label for="safetyZone1"
-                >safety zone distance 1 row left, weight:</label
-              >
+              <label for="safetyZone1">Leading runner strength</label>
               <input
                 type="range"
                 id="safetyZone1"
                 name="safetyZone1"
                 min="0"
-                max="10"
+                max="20"
               />
             </fieldset>
             <output for="safetyZone1"></output>
           </div>
           <div class="slider">
             <fieldset>
-              <label for="safetyZone2"
-                >safety zone distance 2 rows left, weight:</label
-              >
+              <label for="safetyZone2">Backup runner strength</label>
               <input
                 type="range"
                 id="safetyZone2"
                 name="safetyZone2"
                 min="0"
-                max="10"
+                max="20"
               />
             </fieldset>
             <output for="safetyZone2"></output>
           </div>
           <div class="slider">
             <fieldset>
-              <label for="safetyZone3"
-                >safety zone distance 3 rows left, weight:</label
-              >
+              <label for="safetyZone3">Blocked route penalty</label>
               <input
                 type="range"
                 id="safetyZone3"
                 name="safetyZone3"
                 min="0"
-                max="10"
+                max="20"
               />
             </fieldset>
             <output for="safetyZone3"></output>
           </div>
           <div class="slider">
             <fieldset>
-              <label for="safetyZone4"
-                >safety zone distance 4 rows left, weight:</label
-              >
+              <label for="safetyZone4">Unsafe route penalty</label>
               <input
                 type="range"
                 id="safetyZone4"
                 name="safetyZone4"
                 min="0"
-                max="10"
+                max="20"
               />
             </fieldset>
             <output for="safetyZone4"></output>
           </div>
           <div class="slider">
             <fieldset>
-              <label for="safetyZone5"
-                >safety zone distance 5 rows left, weight:</label
-              >
+              <label for="safetyZone5">Exposed runner penalty</label>
               <input
                 type="range"
                 id="safetyZone5"
                 name="safetyZone5"
                 min="0"
-                max="10"
+                max="20"
               />
             </fieldset>
             <output for="safetyZone5"></output>
@@ -524,15 +509,13 @@
         <form class="panel">
           <div class="slider">
             <fieldset>
-              <label for="materialAdvantageConquered"
-                >owning towers weight</label
-              >
+              <label for="materialAdvantageConquered">Board material weight</label>
               <input
                 type="range"
                 id="materialAdvantageConquered"
                 name="materialAdvantageConquered"
                 min="0"
-                max="100"
+                max="140"
                 step="10"
               />
             </fieldset>
@@ -540,15 +523,13 @@
           </div>
           <div class="slider">
             <fieldset>
-              <label for="materialAdvantageOpponentWeight"
-                >opponent weight:</label
-              >
+              <label for="materialAdvantageOpponentWeight">Opponent material (2 = balanced)</label>
               <input
                 type="range"
                 id="materialAdvantageOpponentWeight"
                 name="materialAdvantageOpponentWeight"
                 min="0"
-                max="2"
+                max="4"
                 step="0.5"
               />
             </fieldset>
@@ -588,15 +569,13 @@
         <form class="panel">
           <div class="slider">
             <fieldset>
-              <label for="safetyZoneTotalDistanceWeight"
-                >total distance to safety zone lesser 5 rows:</label
-              >
+              <label for="safetyZoneTotalDistanceWeight">Secured safety towers bonus</label>
               <input
                 type="range"
                 id="safetyZoneTotalDistanceWeight"
                 name="safetyZoneTotalDistanceWeight"
                 min="0"
-                max="10"
+                max="20"
                 step="1"
               />
             </fieldset>
@@ -604,13 +583,13 @@
           </div>
           <div class="slider">
             <fieldset>
-              <label for="safetyZoneOpponentWeight">opponent weight:</label>
+              <label for="safetyZoneOpponentWeight">Opponent race (2 = balanced)</label>
               <input
                 type="range"
                 id="safetyZoneOpponentWeight"
                 name="safetyZoneOpponentWeight"
                 min="0"
-                max="2"
+                max="4"
                 step="0.5"
               />
             </fieldset>
@@ -618,14 +597,14 @@
           </div>
           <div class="slider">
             <fieldset>
-              <label for="safetyZoneTotalWeight">total weight:</label>
+              <label for="safetyZoneTotalWeight">Overall race weight</label>
               <input
                 type="range"
                 id="safetyZoneTotalWeight"
                 name="safetyZoneTotalWeight"
                 min="0"
-                max="100"
-                step="10"
+                max="30"
+                step="1"
               />
             </fieldset>
             <output for="safetyZoneTotalWeight"></output>
@@ -634,20 +613,19 @@
         <form class="panel">
           <div class="slider">
             <fieldset>
-              <label for="materialAdvantageAccounted"
-                >conquered stones weight</label
-              >
+              <label for="materialAdvantageAccounted">Vault progress weight</label>
               <input
                 type="range"
                 id="materialAdvantageAccounted"
                 name="materialAdvantageAccounted"
                 min="0"
-                max="100"
+                max="80"
                 step="10"
               />
             </fieldset>
             <output for="materialAdvantageAccounted"></output>
           </div>
+          <p class="vaultSettingNote" id="vaultSettingNote">Active when the vault winning target is above 0.</p>
         </form>
       </main>
     </section>

@@ -26,19 +26,21 @@ import { Settings } from "./ConfigState.js";
  * by the opponent player. All stones from the source GridCell are stacked
  * on top of the target GridCell tower in a preserving order.
  * Only the top three stones of the target tower survive,
- * the rest are moved from the board and accounted to the vault of the current player.
+ * the rest are removed from the board and counted in the vault only when enabled.
  * Finally, if the player has moved horizontally, the lastHorizontal property
  * of the player is updated to lock the horizontal movement for the next turn only.
  * @param {GridCell} srcInst
  * @param {GridCell} tgtInst
  * @param {BoardState} boardState
+ * @param {number} maxStackSize
+ * @param {boolean} countVault - Whether captured overflow increments vault counters.
  * @returns {void}
  */
-function playMove(srcInst, tgtInst, boardState, maxStackSize) {
+function playMove(srcInst, tgtInst, boardState, maxStackSize, countVault = true) {
   const player = boardState.playerState.twoPlayer.find(
     (player) => player.turn === true
   );
-  stackTowers(srcInst, tgtInst, player, maxStackSize);
+  stackTowers(srcInst, tgtInst, player, maxStackSize, countVault);
   tgtInst.direction = srcInst.direction;
   tgtInst.dot = srcInst.dot;
   if (
@@ -165,14 +167,16 @@ function getAllPossibleMoves(boardState, player) {
  *
  * - If no target tower exists, moves all stones from the source to the target cell.
  * - If the last elements of source and target towers differ, moves and pushes all stones from the source onto the target cell.
- * - If the target tower exceeds 3 elements, increments the appropriate player's vault and removes the bottom elements.
+ * - If the target tower exceeds the configured stack limit, removes bottom stones and counts them if the vault rule is enabled.
  *
  * @param {GridCell} srcCell - The source tower layout in the GridCell (array of elements to stack).
  * @param {GridCell} tgtCell - The target tower layout in the GridCell (array to stack onto).
  * @param {Player} player - The Player that makes this move.
+ * @param {number} maxStackSize
+ * @param {boolean} countVault
  * @returns {void}
  */
-function stackTowers(srcCell, tgtCell, player, maxStackSize) {
+function stackTowers(srcCell, tgtCell, player, maxStackSize, countVault) {
   if (srcCell.svgLayout.length === 0) {
     throw new Error("source cell has no tower");
   }
@@ -184,14 +188,18 @@ function stackTowers(srcCell, tgtCell, player, maxStackSize) {
     for (let i = 0, len = srcCell.svgLayout.length; i < len; i++) {
       tgtCell.svgLayout.push(srcCell.svgLayout[i]);
       if (tgtCell.svgLayout.length > maxStackSize) {
-        let selfVal = player.vault.self;
-        let opponentVal = player.vault.opponent;
-        if (tgtCell.svgLayout.at(0) === player.id) {
-          selfVal += 1;
-        } else {
-          opponentVal += 1;
+        // Overflow still removes material when the vault winning
+        // rule is off, but it does not increment either vault counter.
+        if (countVault) {
+          let selfVal = player.vault.self;
+          let opponentVal = player.vault.opponent;
+          if (tgtCell.svgLayout.at(0) === player.id) {
+            selfVal += 1;
+          } else {
+            opponentVal += 1;
+          }
+          player.vault = { self: selfVal, opponent: opponentVal };
         }
-        player.vault = { self: selfVal, opponent: opponentVal };
         tgtCell.svgLayout.shift();
       }
     }

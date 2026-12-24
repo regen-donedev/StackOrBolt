@@ -63,7 +63,7 @@ class Settings {
    */
   static factoryWinningRules = Object.freeze({
     id: "WinningRules",
-    settings: { safetyZone: 1, materialOpponent: 6, maxStackSize: 3 },
+    settings: { safetyZone: 1, materialOpponent: 0, maxStackSize: 1 },
   });
 
   /**
@@ -72,7 +72,7 @@ class Settings {
    */
   static factorySearchRules = Object.freeze({
     id: "SearchRules",
-    settings: { depth: 4, timeout: 10 },
+    settings: { depth: 4, timeout: 20 },
   });
 
   /**
